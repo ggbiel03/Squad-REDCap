@@ -18,8 +18,13 @@ module.exports = async (req, res) => {
     }
     if (!cartela) return responder(res, 404, { erro: "Cartela não encontrada." });
 
-    // Só vale se a cartela realmente tem linha (fase "linha") ou está completa (fase "completa").
-    const v = verificar(cartela, estado.sorteados);
+    // Só vale se as casas MARCADAS pelo jogador (e que já foram sorteadas) formam uma linha
+    // (fase "linha") ou a cartela completa (fase "completa").
+    const sorteadas = new Set(estado.sorteados);
+    const marcas = Array.isArray(corpo.m) ? corpo.m : [];
+    const marcadas = marcas.map(Number).filter(p => Number.isInteger(p) && p >= 0 && p < 25)
+      .map(p => cartela[p]).filter(idx => idx >= 0 && sorteadas.has(idx));
+    const v = verificar(cartela, marcadas);
     if (!(estado.fase === "completa" ? v.completa : v.linha)) {
       return responder(res, 422, {
         erro: estado.fase === "completa"
