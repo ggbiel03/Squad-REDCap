@@ -2,7 +2,7 @@
 // PESSOAS e FOTO_CENTRO vêm de pessoas.js
 const CHAVE = "bingo_cartela"; // guarda {n, p (partida), r (rodada), m (casas marcadas)}
 const PAUSA_BINGO = 30000; // ms antes de poder apertar BINGO de novo
-const INTERVALO = 3000; // ms entre consultas ao servidor
+const INTERVALO = 4000; // ms entre consultas ao servidor
 
 const $ = id => document.getElementById(id);
 const boasVindas = $("boasVindas");
