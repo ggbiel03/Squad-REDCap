@@ -1,0 +1,13 @@
+{
+  "name": "dados-bingo-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "DADOS Bingo online: cartelas por QR Code + painel do sorteador",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@upstash/redis": "^1.34.0"
+  }
+}

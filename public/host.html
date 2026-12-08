@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <title>DADOS Bingo • Painel do sorteador</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <main class="app">
+        <header class="topo">
+            <div class="logo">
+                <div class="marca-titulo">DADOS <span>BINGO</span></div>
+                <div class="subtitulo">Painel do sorteador</div>
+            </div>
+            <div class="contador-wrap">
+                <div id="contador" class="contador">0 / 45</div>
+                <div class="contador-rotulo">sorteados</div>
+            </div>
+        </header>
+
+        <div class="conteudo">
+            <section class="palco">
+                <div class="destaque">
+                    <div class="destaque-foto-wrap">
+                        <img id="destaqueFoto" class="destaque-foto" alt="">
+                        <div class="placeholder">?</div>
+                    </div>
+                    <div id="destaqueNome" class="destaque-nome">Pronto para sortear</div>
+                </div>
+                <div id="bingos" class="bingos" hidden>
+                    <div class="bingos-topo">
+                        <div class="bingos-titulo">🎉 Pedidos de BINGO <span id="bingosQtd"></span></div>
+                        <div class="bingos-acoes">
+                            <button id="btnBingosDesempate" class="btn-mini" hidden>🏆 Desempate</button>
+                            <button id="btnBingosLimpar" class="btn-mini">Limpar</button>
+                        </div>
+                    </div>
+                    <div id="bingosLista" class="bingos-lista"></div>
+                </div>
+                <div class="acoes">
+                    <button id="btnSortear" class="btn btn-sortear">SORTEAR</button>
+                    <div class="acoes-sec">
+                        <button id="btnResetar" class="btn btn-sec">↻ Resetar</button>
+                        <button id="btnFullscreen" class="btn btn-sec">⛶ Tela cheia</button>
+                    </div>
+                    <div class="acoes-sec">
+                        <button id="btnQr" class="btn btn-sec">📱 QR Code</button>
+                        <button id="btnDesempate" class="btn btn-sec">🏆 Desempate</button>
+                    </div>
+                    <div id="statusBingo" class="status-bingo"></div>
+                </div>
+                <div id="finalMsg" class="final-msg">🎉 TODOS FORAM SORTEADOS!</div>
+            </section>
+
+            <section class="painel">
+                <div id="grid" class="grid"></div>
+            </section>
+        </div>
+    </main>
+    <div id="alertaBingo" class="alerta-bingo" hidden></div>
+    <div id="modalDesempate" class="modal" hidden>
+        <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
+            <button id="btnFecharDesempate" class="modal-fechar" aria-label="Fechar">✕</button>
+            <h2 id="modalTitulo">Desempate de cartelas</h2>
+
+            <div class="modal-modalidade" id="modalidade">
+                <label><input type="radio" name="modalidade" value="Linha" checked> Linha</label>
+                <label><input type="radio" name="modalidade" value="Cartela completa"> Cartela completa</label>
+            </div>
+
+            <label class="modal-rotulo" for="inputCartela">Números das cartelas que deram bingo juntas</label>
+            <div class="modal-entrada">
+                <input id="inputCartela" type="text" inputmode="numeric" autocomplete="off"
+                    placeholder="Ex.: 3, 12, 27 (Enter para adicionar)">
+                <button id="btnAddCartela" class="btn btn-add">Adicionar</button>
+            </div>
+            <div id="erroCartela" class="modal-erro"></div>
+            <div id="chips" class="chips"></div>
+
+            <div class="modal-resultado" id="resultadoBox">
+                <div class="resultado-rotulo" id="resultadoRotulo">Cartela vencedora</div>
+                <div class="resultado-numero" id="resultadoNumero">?</div>
+            </div>
+
+            <div class="modal-botoes">
+                <button id="btnSortearVencedora" class="btn btn-sortear-v" disabled>SORTEAR VENCEDORA</button>
+                <button id="btnLimparCartelas" class="btn btn-limpar">Limpar lista</button>
+            </div>
+            <div class="modal-botoes">
+                <button id="btnZerarCartelas" class="btn btn-perigo">Nova partida (apagar cartelas e sorteio)</button>
+            </div>
+
+            <div id="historicoWrap" class="historico" hidden>
+                <div class="historico-titulo">Vencedoras sorteadas</div>
+                <ul id="historico"></ul>
+            </div>
+        </div>
+    </div>
+    <div id="modalQr" class="modal" hidden>
+        <div class="modal-caixa qr-caixa" role="dialog" aria-modal="true">
+            <button id="btnFecharQr" class="modal-fechar" aria-label="Fechar">✕</button>
+            <h2>Entre e pegue sua cartela</h2>
+            <div id="qrImagem" class="qr-imagem"></div>
+            <div id="qrLink" class="qr-link"></div>
+        </div>
+    </div>
+
+    <div id="modalLogin" class="modal" hidden>
+        <form id="formLogin" class="modal-caixa" style="width:min(420px,100%)">
+            <h2>Painel do sorteador</h2>
+            <label class="modal-rotulo" for="inputSenha">Senha</label>
+            <input id="inputSenha" type="password" autocomplete="current-password" class="input-senha">
+            <div id="erroLogin" class="modal-erro"></div>
+            <button type="submit" class="btn btn-sortear-v">ENTRAR</button>
+        </form>
+    </div>
+
+    <script src="pessoas.js"></script>
+    <script src="qrcode.js"></script>
+    <script src="host.js"></script>
+</body>
+
+</html>

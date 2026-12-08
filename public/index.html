@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <meta name="theme-color" content="#5b2a86">
+    <title>DADOS Bingo • Minha cartela</title>
+    <link rel="stylesheet" href="cartela.css">
+</head>
+
+<body>
+    <main class="tela">
+        <header class="topo">
+            <div class="marca-titulo">DADOS <span>BINGO</span></div>
+            <div id="numeroCartela" class="numero-cartela" hidden></div>
+        </header>
+
+        <!-- Antes de gerar a cartela -->
+        <section id="boasVindas" class="boas-vindas" hidden>
+            <h1>Bem-vindo(a)!</h1>
+            <p>Toque no botão para gerar a sua cartela. Ela é só sua e fica salva neste aparelho.</p>
+            <button id="btnGerar" class="btn btn-gerar">GERAR MINHA CARTELA</button>
+            <div id="erroGerar" class="erro"></div>
+
+            <details class="recuperar">
+                <summary>Já tenho uma cartela</summary>
+                <form id="formRecuperar">
+                    <input id="inputRecuperar" type="text" inputmode="numeric" placeholder="Número da cartela" autocomplete="off">
+                    <button class="btn btn-sec" type="submit">Recuperar</button>
+                </form>
+            </details>
+        </section>
+
+        <!-- Cartela -->
+        <section id="jogo" hidden>
+            <div class="ultimo">
+                <div class="ultimo-foto"><img id="ultimoFoto" alt=""><span id="ultimoVazio">?</span></div>
+                <div class="ultimo-texto">
+                    <div class="ultimo-rotulo">Último sorteado</div>
+                    <div id="ultimoNome" class="ultimo-nome">Aguardando…</div>
+                </div>
+                <div class="ultimo-cont"><b id="contSorteados">0</b><span id="contTotal">/ 45</span></div>
+            </div>
+
+            <div class="letras"><span>D</span><span>A</span><span>D</span><span>O</span><span>S</span></div>
+            <div id="gradeCartela" class="grade-cartela"></div>
+
+            <button id="btnBingo" class="btn btn-bingo" disabled>🎉 BINGO!</button>
+            <div id="dicaBingo" class="dica-bingo">Marque as pessoas sorteadas. Quando completar uma linha ou a cartela, aperte BINGO.</div>
+            <div id="statusBingo" class="status-bingo" hidden></div>
+
+            <details class="historico">
+                <summary>Ver todos os sorteados</summary>
+                <ol id="listaSorteados"></ol>
+            </details>
+
+            <p class="rodape">Toque na foto quando a pessoa for sorteada para marcar. A marcação é definitiva: não dá para desmarcar sem querer. Fez linha ou cartela completa? Aperte BINGO!</p>
+        </section>
+    </main>
+
+    <div id="aviso" class="aviso" hidden></div>
+
+    <div id="modalBingo" class="modal" hidden>
+        <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="bingoTitulo">
+            <h2 id="bingoTitulo">Confirmar BINGO?</h2>
+            <p>O sorteador será avisado agora que a cartela <b id="bingoNumero"></b> fez bingo.</p>
+            <div id="erroBingo" class="erro"></div>
+            <button id="btnConfirmarBingo" class="btn btn-bingo">SIM, É BINGO!</button>
+            <button id="btnCancelarBingo" class="btn btn-cancelar">Cancelar</button>
+        </div>
+    </div>
+
+    <script src="pessoas.js"></script>
+    <script src="cartela.js"></script>
+</body>
+
+</html>
