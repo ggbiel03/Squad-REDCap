@@ -2,7 +2,7 @@
 // PESSOAS e FOTO_CENTRO vêm de pessoas.js
 const CHAVE = "bingo_cartela"; // guarda {n, p (partida), r (rodada), m (casas marcadas)}
 const PAUSA_BINGO = 30000; // ms antes de poder apertar BINGO de novo
-const INTERVALO = 4000; // ms entre consultas ao servidor
+const INTERVALO = 3000; // ms entre consultas ao servidor
 
 const $ = id => document.getElementById(id);
 const boasVindas = $("boasVindas");
@@ -172,14 +172,14 @@ function bingoValido() {
 function atualizarBotaoBingo() {
   // Só libera quando as marcações realmente formam o que vale agora:
   // linha (horizontal, vertical ou diagonal) e, depois, a cartela completa.
-  const valido = bingoValido();
-  $("btnBingo").disabled = !valido || !!timerBingo;
+  // O botão fica sempre livre (só pausa depois de enviar). A validação acontece ao clicar.
+  $("btnBingo").disabled = !!timerBingo;
   $("btnBingo").textContent = fase === "completa" ? "🎉 BINGO! (cartela completa)" : "🎉 BINGO! (linha)";
   $("faseAtual").textContent = fase === "completa" ? "Valendo agora: cartela completa" : "Valendo agora: linha";
-  $("dicaBingo").hidden = valido;
+  $("dicaBingo").hidden = false;
   $("dicaBingo").textContent = fase === "completa"
-    ? "Agora vale a CARTELA COMPLETA. O botão libera quando todas as pessoas estiverem marcadas."
-    : "Vale LINHA: 5 em linha na horizontal, vertical ou diagonal (a casa livre conta). O botão libera quando você fechar uma.";
+    ? "Agora vale a CARTELA COMPLETA: todas as pessoas marcadas."
+    : "Vale LINHA: 5 em linha na horizontal, vertical ou diagonal (a casa livre conta).";
 }
 
 function atualizar() {
@@ -307,6 +307,12 @@ async function gerar() {
 
 /* ---------- BINGO ---------- */
 function abrirConfirmacao() {
+  if (!bingoValido()) { // sem linha (ou sem cartela completa): não deixa enviar
+    aviso(fase === "completa"
+      ? "Ainda não: marque todas as pessoas da cartela."
+      : "Ainda não tem uma linha completa (horizontal, vertical ou diagonal).");
+    return;
+  }
   $("bingoNumero").textContent = `#${fmt(numero)}`;
   $("modalBingo").hidden = false;
 }
@@ -323,7 +329,7 @@ async function enviarBingo() {
     await chamar("/api/bingo", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ n: numero, p: partida })
+      body: JSON.stringify({ n: numero, p: partida, m: [...marcadas] })
     });
     fecharConfirmacao();
     $("statusBingo").textContent = `BINGO enviado! O sorteador vai conferir a cartela #${fmt(numero)}.`;
