@@ -1,4 +1,4 @@
-# DADOS Bingo Online
+# DADOS Bingo Online!
 
 Os participantes escaneiam um QR Code, tocam em **Gerar minha cartela** e recebem uma cartela aleatória com **número próprio** (#01, #02…). Cada jogador **marca a própria cartela tocando nas fotos** (nada é marcado sozinho) e acompanha quem foi sorteado pelo "Último sorteado" e pela lista.
 
