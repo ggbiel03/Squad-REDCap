@@ -147,6 +147,8 @@ async function resetar() {
 
   try {
     await api("resetar", "POST");
+    aplicarFase("linha");
+    aplicarVencedores([]);
     limparDestaque();
     aplicarSorteados([]);
     receberPedidos([]);
@@ -159,6 +161,7 @@ async function resetar() {
 async function carregarEstado() {
   const r = await api("estado");
   aplicarSorteados(r.sorteados);
+  aplicarFase(r.fase);
   if (r.sorteados.length) destacar(r.sorteados[r.sorteados.length - 1]);
   atualizarContagem();
 }
@@ -358,6 +361,8 @@ async function zerarPartida() {
   if (!confirm("NOVA PARTIDA: isso apaga TODAS as cartelas geradas e o sorteio. Os jogadores terão que gerar cartelas novas. Continuar?")) return;
   try {
     await api("zerar", "POST");
+    aplicarFase("linha");
+    aplicarVencedores([]);
     limparDestaque();
     aplicarSorteados([]);
     receberPedidos([]);
@@ -399,6 +404,7 @@ const painelBingos = document.getElementById("bingos");
 const listaBingos = document.getElementById("bingosLista");
 const alertaBingo = document.getElementById("alertaBingo");
 const btnBingosDesempate = document.getElementById("btnBingosDesempate");
+let fase = "linha";
 let pedidos = [];
 let conhecidos = new Set(); // pedidos que já geraram aviso
 let abertos = new Set(); // cartelas com a grade aberta
@@ -430,10 +436,36 @@ function alertar(novos) {
 }
 
 function statusPedido(p) {
-  if (p.completa) return { ok: true, texto: "Confere: cartela completa" };
-  if (p.linha) return { ok: true, texto: "Confere: linha" };
-  return { ok: false, texto: "Ainda não confere" };
+  if (fase === "completa") {
+    return p.completa ? { ok: true, texto: "Confere: cartela completa" } : { ok: false, texto: "Cartela ainda não está completa" };
+  }
+  return p.linha ? { ok: true, texto: "Confere: linha" + (p.completa ? " (e cartela completa)" : "") } : { ok: false, texto: "Ainda não tem linha" };
 }
+
+function aplicarFase(f) {
+  if (!f) return;
+  fase = f;
+  document.getElementById("btnFase").textContent = f === "completa" ? "Valendo: CARTELA COMPLETA ⇄" : "Valendo: LINHA ⇄";
+}
+
+function aplicarVencedores(lista) {
+  const box = document.getElementById("vencedoresBox");
+  const linhas = (lista || []).filter(v => v.fase === "linha").map(v => "#" + fmt(v.n));
+  const completas = (lista || []).filter(v => v.fase === "completa").map(v => "#" + fmt(v.n));
+  box.hidden = !(lista && lista.length);
+  box.textContent = "";
+  if (linhas.length) box.append("🏆 Linha: " + linhas.join(", "));
+  if (linhas.length && completas.length) box.append(document.createElement("br"));
+  if (completas.length) box.append("🏆 Cartela completa: " + completas.join(", "));
+}
+
+document.getElementById("btnFase").addEventListener("click", async () => {
+  try {
+    const r = await api("fase", "POST", { fase: fase === "linha" ? "completa" : "linha" });
+    aplicarFase(r.fase);
+    receberPedidos(r.pedidos);
+  } catch (e) {}
+});
 
 function miniGrade(p) {
   const g = document.createElement("div");
@@ -461,7 +493,7 @@ function renderBingos() {
   painelBingos.hidden = pedidos.length === 0;
   document.getElementById("bingosQtd").textContent = pedidos.length ? `(${pedidos.length})` : "";
   listaBingos.innerHTML = "";
-  const validos = pedidos.filter(p => p.linha || p.completa);
+  const validos = pedidos.filter(p => statusPedido(p).ok);
   btnBingosDesempate.hidden = validos.length < 2;
 
   pedidos.forEach(p => {
@@ -494,15 +526,30 @@ function renderBingos() {
     });
     const dispensar = document.createElement("button");
     dispensar.className = "btn-mini";
-    dispensar.textContent = "Dispensar";
+    dispensar.textContent = "✖ Recusar";
+    dispensar.title = "Não aceitar: o jogador é avisado e o jogo continua";
     dispensar.addEventListener("click", async () => {
       try {
-        const r = await api("dispensar", "POST", { n: p.n });
+        const r = await api("recusar", "POST", { n: p.n });
         abertos.delete(p.n);
         receberPedidos(r.pedidos);
       } catch (e) {}
     });
-    linha.append(num, info, ver, dispensar);
+    const aceitar = document.createElement("button");
+    aceitar.className = "btn-mini btn-aceitar";
+    aceitar.textContent = fase === "linha" ? "✔ Aceitar (segue p/ cartela completa)" : "✔ Aceitar (fim do jogo)";
+    aceitar.disabled = !st.ok;
+    aceitar.addEventListener("click", async () => {
+      if (!confirm(`Aceitar o BINGO da cartela #${fmt(p.n)}?` + (fase === "linha" ? " O jogo segue valendo CARTELA COMPLETA." : ""))) return;
+      try {
+        const r = await api("aceitar", "POST", { n: p.n });
+        abertos.clear();
+        aplicarFase(r.fase);
+        aplicarVencedores(r.vencedores);
+        receberPedidos(r.pedidos);
+      } catch (e) {}
+    });
+    linha.append(num, info, ver, dispensar, aceitar);
     item.appendChild(linha);
     if (abertos.has(p.n)) item.appendChild(miniGrade(p));
     listaBingos.appendChild(item);
@@ -520,16 +567,57 @@ function receberPedidos(lista) {
 async function checarBingos() {
   if (!senha) return;
   try {
-    receberPedidos((await api("bingos")).pedidos);
+    const r = await api("bingos");
+    aplicarFase(r.fase);
+    aplicarVencedores(r.vencedores);
+    receberPedidos(r.pedidos);
   } catch (e) {}
 }
 
+/* ---- Conferir cartela pelo número ---- */
+const modalConferir = document.getElementById("modalConferir");
+const inputConferir = document.getElementById("inputConferir");
+const resultadoConferir = document.getElementById("resultadoConferir");
+const erroConferir = document.getElementById("erroConferir");
+
+function abrirConferir() {
+  modalConferir.hidden = false;
+  inputConferir.select();
+  inputConferir.focus();
+}
+
+async function conferirCartela() {
+  const n = parseInt(inputConferir.value, 10);
+  erroConferir.textContent = "";
+  resultadoConferir.innerHTML = "";
+  if (!(n > 0)) return (erroConferir.textContent = "Digite o número da cartela.");
+  try {
+    const r = await api("cartela&n=" + n);
+    const st = statusPedido(r);
+    const titulo = document.createElement("div");
+    titulo.className = "bingo-item " + (st.ok ? "ok" : "nao");
+    titulo.innerHTML = "";
+    const b = document.createElement("b");
+    b.textContent = `Cartela #${fmt(n)}: ${st.ok ? "✔" : "✖"} ${st.texto}`;
+    titulo.appendChild(b);
+    titulo.appendChild(miniGrade(r));
+    resultadoConferir.appendChild(titulo);
+  } catch (e) {
+    if (e.message !== "não autorizado") erroConferir.textContent = e.message;
+  }
+}
+
+document.getElementById("btnConferir").addEventListener("click", abrirConferir);
+document.getElementById("btnBuscarCartela").addEventListener("click", conferirCartela);
+document.getElementById("btnFecharConferir").addEventListener("click", () => (modalConferir.hidden = true));
+modalConferir.addEventListener("mousedown", e => { if (e.target === modalConferir) modalConferir.hidden = true; });
+inputConferir.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); conferirCartela(); } });
+
 btnBingosDesempate.addEventListener("click", () => {
-  const validos = pedidos.filter(p => p.linha || p.completa);
+  const validos = pedidos.filter(p => statusPedido(p).ok);
   cartelas = [...new Set([...cartelas, ...validos.map(p => p.n)])].sort((a, b) => a - b);
   vencedora = null;
-  const todasCompletas = validos.every(p => p.completa);
-  document.querySelector(`input[name="modalidade"][value="${todasCompletas ? "Cartela completa" : "Linha"}"]`).checked = true;
+  document.querySelector(`input[name="modalidade"][value="${fase === "completa" ? "Cartela completa" : "Linha"}"]`).checked = true;
   renderChips();
   abrirDesempate();
 });
@@ -544,12 +632,13 @@ document.getElementById("btnBingosLimpar").addEventListener("click", async () =>
 setInterval(checarBingos, 3000);
 
 /* ---------------- Atalhos ---------------- */
-// Espaço = sortear · R = resetar · D = desempate · Q = QR Code · Esc = fecha janelas
+// Espaço = sortear · R = resetar · D = desempate · Q = QR Code · C = conferir cartela · Esc = fecha janelas
 document.addEventListener("keydown", event => {
   if (algumModalAberto()) {
     if (event.key === "Escape") {
       fecharDesempate();
       modalQr.hidden = true;
+      modalConferir.hidden = true;
     }
     return;
   }
@@ -567,6 +656,9 @@ document.addEventListener("keydown", event => {
     abrirDesempate();
   } else if (tecla === "q") {
     abrirQr();
+  } else if (tecla === "c") {
+    event.preventDefault();
+    abrirConferir();
   }
 });
 

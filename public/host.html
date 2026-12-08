@@ -50,6 +50,11 @@
                         <button id="btnQr" class="btn btn-sec">📱 QR Code</button>
                         <button id="btnDesempate" class="btn btn-sec">🏆 Desempate</button>
                     </div>
+                    <div class="acoes-sec">
+                        <button id="btnConferir" class="btn btn-sec">🔍 Conferir cartela</button>
+                        <button id="btnFase" class="btn btn-sec">Valendo: LINHA ⇄</button>
+                    </div>
+                    <div id="vencedoresBox" class="vencedores" hidden></div>
                     <div id="statusBingo" class="status-bingo"></div>
                 </div>
                 <div id="finalMsg" class="final-msg">🎉 TODOS FORAM SORTEADOS!</div>
@@ -61,6 +66,18 @@
         </div>
     </main>
     <div id="alertaBingo" class="alerta-bingo" hidden></div>
+    <div id="modalConferir" class="modal" hidden>
+        <div class="modal-caixa" role="dialog" aria-modal="true">
+            <button id="btnFecharConferir" class="modal-fechar" aria-label="Fechar">✕</button>
+            <h2>Conferir cartela</h2>
+            <div class="modal-entrada">
+                <input id="inputConferir" type="text" inputmode="numeric" autocomplete="off" placeholder="Nº da cartela (Enter)">
+                <button id="btnBuscarCartela" class="btn btn-add">Conferir</button>
+            </div>
+            <div id="erroConferir" class="modal-erro"></div>
+            <div id="resultadoConferir"></div>
+        </div>
+    </div>
     <div id="modalDesempate" class="modal" hidden>
         <div class="modal-caixa" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
             <button id="btnFecharDesempate" class="modal-fechar" aria-label="Fechar">✕</button>

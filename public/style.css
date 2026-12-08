@@ -119,6 +119,7 @@ body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fundo);col
 .input-senha{border:2px solid var(--borda);border-radius:12px;padding:12px 14px;font-size:17px;font-family:inherit}
 .input-senha:focus{outline:none;border-color:var(--roxo2)}
 
+.vencedores{font-size:13px;font-weight:800;text-align:center;background:rgba(255,255,255,.18);border-radius:12px;padding:8px 10px;line-height:1.5}
 /* Pedidos de BINGO no painel do sorteador */
 .bingos{flex:none;max-height:34vh;overflow:auto;background:#fff;color:var(--texto);border-radius:18px;padding:12px;box-shadow:0 0 0 4px rgba(255,200,61,.9)}
 .bingos-topo{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -143,3 +144,6 @@ body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--fundo);col
 .alerta-bingo{position:fixed;top:0;left:0;right:0;z-index:80;background:var(--coral);color:#fff;text-align:center;font-size:clamp(28px,5vw,64px);font-weight:900;padding:18px;animation:piscar .6s ease-in-out infinite alternate;box-shadow:0 10px 40px rgba(0,0,0,.35)}
 .alerta-bingo[hidden]{display:none}
 @keyframes piscar{from{background:var(--coral)}to{background:#e8453f}}
+
+.btn-aceitar{background:#1c6b34;color:#fff}.btn-aceitar:hover{background:#25883f}.btn-aceitar:disabled{opacity:.4;cursor:default}
+.bingo-linha{flex-wrap:wrap}

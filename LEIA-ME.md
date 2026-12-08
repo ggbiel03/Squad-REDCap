@@ -3,7 +3,7 @@
 Os participantes escaneiam um QR Code, tocam em **Gerar minha cartela** e recebem uma cartela aleatória com **número próprio** (#01, #02…). Cada jogador **marca a própria cartela tocando nas fotos** (nada é marcado sozinho) e acompanha quem foi sorteado pelo "Último sorteado" e pela lista.
 
 - **Marcação fixa**: só dá para marcar quem **já foi sorteado**, e depois de marcado **não desmarca** (nada de tirar sem querer).
-- **Botão BINGO**: o jogador aperta **BINGO!** (com confirmação). No painel do sorteador aparece, com alerta na tela e som, **"BINGO! Cartela #07"**, já **conferida** pelo servidor (✔ linha / ✔ cartela completa / ✖ ainda não confere), com opção de **ver a cartela** e **Dispensar**.
+- **Botão BINGO**: só libera quando as marcações formam o que vale **agora**: primeiro uma **linha** (horizontal, vertical ou diagonal; a casa livre conta) e, depois que você **aceitar** o bingo de linha no painel, a **cartela completa**. O servidor confere de novo. O botão "Valendo: …" no painel troca a fase manualmente; Resetar volta para linha. O jogador aperta **BINGO!** (com confirmação). O painel mostra **✔ Aceitar** (segue para cartela completa) e **✖ Recusar** (o jogo continua); o jogador recebe a resposta na tela e todos veem quando um bingo é aceito. Extras do painel: **🔍 Conferir cartela** (tecla **C**, qualquer nº) e lista de bingos aceitos. No painel do sorteador aparece, com alerta na tela e som, **"BINGO! Cartela #07"**, já **conferida** pelo servidor (✔ linha / ✔ cartela completa / ✖ ainda não confere), com opção de **ver a cartela** e **Dispensar**.
 - Quando mais de uma cartela dá bingo junto, o botão **🏆 Desempate** do aviso já leva os números para o sorteio da vencedora.
 
 | Endereço | Quem usa | O que é |

@@ -62,6 +62,9 @@ const K_SORTEADOS = "bingo:sorteados";
 const K_CONTADOR = "bingo:contador";
 const K_PARTIDA = "bingo:partida"; // muda a cada "nova partida": invalida cartelas antigas
 const K_RODADA = "bingo:rodada"; // muda a cada "resetar": os jogadores limpam as marcações
+const K_FASE = "bingo:fase"; // "linha" (padrão) ou "completa": o que vale como BINGO agora
+const K_DECISOES = "bingo:decisoes"; // últimas decisões do sorteador (aceito/recusado), para avisar os jogadores
+const K_VENCEDORES = "bingo:vencedores"; // bingos aceitos (histórico do painel)
 const K_BINGOS = "bingo:pedidos"; // hash: nº da cartela -> hora em que pediu BINGO
 const kCartela = n => `bingo:cartela:${n}`;
 
@@ -75,8 +78,11 @@ async function lerPartida() {
 
 // Uma única leitura ao banco (mget) devolve tudo que o jogador precisa.
 async function lerEstado() {
-  const [sorteados, partida, rodada] = await store.mget(K_SORTEADOS, K_PARTIDA, K_RODADA);
-  return { sorteados: sorteados || [], partida: String(partida || "0"), rodada: String(rodada || "0") };
+  const [sorteados, partida, rodada, fase, decisoes] = await store.mget(K_SORTEADOS, K_PARTIDA, K_RODADA, K_FASE, K_DECISOES);
+  return {
+    sorteados: sorteados || [], partida: String(partida || "0"), rodada: String(rodada || "0"),
+    fase: fase === "completa" ? "completa" : "linha", decisoes: decisoes || []
+  };
 }
 
 /* Confere uma cartela contra os sorteados (a verdade está no servidor, não no celular).
@@ -129,6 +135,6 @@ function responder(res, status, corpo, cache) {
 
 module.exports = {
   PESSOAS, TOTAL, MAX_CARTELAS, store,
-  K_SORTEADOS, K_CONTADOR, K_PARTIDA, K_RODADA, K_BINGOS, kCartela,
+  K_SORTEADOS, K_CONTADOR, K_PARTIDA, K_RODADA, K_FASE, K_DECISOES, K_VENCEDORES, K_BINGOS, kCartela,
   lerSorteados, lerPartida, lerEstado, verificar, gerarCartela, senhaValida, responder
 };

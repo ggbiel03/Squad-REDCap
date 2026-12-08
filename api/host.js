@@ -4,7 +4,7 @@
 //   POST /api/host {acao:"sortear" | "resetar" | "zerar" | "dispensar" (n) | "limparBingos"}
 const crypto = require("crypto");
 const {
-  store, TOTAL, K_SORTEADOS, K_CONTADOR, K_PARTIDA, K_RODADA, K_BINGOS, kCartela,
+  store, TOTAL, K_SORTEADOS, K_CONTADOR, K_PARTIDA, K_RODADA, K_FASE, K_DECISOES, K_VENCEDORES, K_BINGOS, kCartela,
   lerSorteados, verificar, senhaValida, responder
 } = require("./_lib");
 
@@ -13,6 +13,14 @@ async function totalCartelas() {
 }
 
 const novaRodada = () => store.set(K_RODADA, crypto.randomBytes(6).toString("hex"));
+
+async function decidir(n, tipo, fase) {
+  const decisoes = ((await store.get(K_DECISOES)) || []).slice(-5);
+  decisoes.push({ id: Date.now(), n, tipo, fase });
+  await store.set(K_DECISOES, decisoes);
+}
+
+const lerFase = async () => ((await store.get(K_FASE)) === "completa" ? "completa" : "linha");
 
 // Pedidos pendentes, do mais antigo para o mais novo, cada um já conferido no servidor.
 async function listarBingos() {
@@ -37,11 +45,18 @@ module.exports = async (req, res) => {
       const acao = new URL(req.url, "http://x").searchParams.get("acao");
 
       if (acao === "estado") {
-        return responder(res, 200, { sorteados: await lerSorteados(), total: TOTAL, cartelas: await totalCartelas() });
+        return responder(res, 200, { sorteados: await lerSorteados(), total: TOTAL, cartelas: await totalCartelas(), fase: await lerFase() });
       }
 
       if (acao === "bingos") {
-        return responder(res, 200, { pedidos: await listarBingos() });
+        return responder(res, 200, { pedidos: await listarBingos(), fase: await lerFase(), vencedores: (await store.get(K_VENCEDORES)) || [] });
+      }
+
+      if (acao === "cartela") { // conferir qualquer cartela pelo número (ex.: alguém gritou "bingo, cartela 12")
+        const n = parseInt(new URL(req.url, "http://x").searchParams.get("n"), 10);
+        const cartela = Number.isInteger(n) ? await store.get(kCartela(n)) : null;
+        if (!cartela) return responder(res, 404, { erro: "Cartela não encontrada." });
+        return responder(res, 200, { n, cartela, ...verificar(cartela, await lerSorteados()) });
       }
 
       return responder(res, 400, { erro: "Ação inválida." });
@@ -64,7 +79,8 @@ module.exports = async (req, res) => {
       if (acao === "resetar") { // zera só o sorteio; as cartelas continuam valendo
         await store.set(K_SORTEADOS, []);
         await novaRodada(); // jogadores limpam as marcações (agora elas são fixas)
-        await store.del(K_BINGOS);
+        await store.set(K_FASE, "linha");
+        await store.del(K_BINGOS, K_DECISOES, K_VENCEDORES);
         return responder(res, 200, { sorteados: [] });
       }
 
@@ -72,16 +88,40 @@ module.exports = async (req, res) => {
         const n = await totalCartelas();
         const chaves = Array.from({ length: n }, (_, i) => kCartela(i + 1));
         for (let i = 0; i < chaves.length; i += 100) await store.del(...chaves.slice(i, i + 100));
-        await store.del(K_CONTADOR, K_SORTEADOS, K_BINGOS);
+        await store.del(K_CONTADOR, K_SORTEADOS, K_BINGOS, K_FASE, K_DECISOES, K_VENCEDORES);
         await novaRodada();
         await store.set(K_PARTIDA, crypto.randomBytes(6).toString("hex")); // invalida as cartelas antigas
         return responder(res, 200, { sorteados: [], cartelas: 0 });
       }
 
-      if (acao === "dispensar") { // tira um pedido da lista (o jogador pode pedir de novo depois)
+      if (acao === "recusar") { // BINGO não aceito: o jogo continua na mesma fase
         const n = parseInt(req.body.n, 10);
-        if (Number.isInteger(n)) await store.hdel(K_BINGOS, n);
-        return responder(res, 200, { pedidos: await listarBingos() });
+        if (Number.isInteger(n)) {
+          await store.hdel(K_BINGOS, n);
+          await decidir(n, "recusado", await lerFase());
+        }
+        return responder(res, 200, { pedidos: await listarBingos(), fase: await lerFase() });
+      }
+
+      if (acao === "aceitar") { // BINGO aceito: linha -> segue para a cartela completa
+        const n = parseInt(req.body.n, 10);
+        const faseAtual = await lerFase();
+        const fase = "completa";
+        const vencedores = (await store.get(K_VENCEDORES)) || [];
+        if (Number.isInteger(n)) {
+          vencedores.push({ n, fase: faseAtual, t: Date.now() });
+          await store.set(K_VENCEDORES, vencedores);
+          await decidir(n, "aceito", faseAtual);
+        }
+        await store.set(K_FASE, fase);
+        await store.del(K_BINGOS);
+        return responder(res, 200, { pedidos: [], fase, vencedores });
+      }
+
+      if (acao === "fase") { // troca manual (corrigir engano)
+        const fase = req.body.fase === "completa" ? "completa" : "linha";
+        await store.set(K_FASE, fase);
+        return responder(res, 200, { pedidos: await listarBingos(), fase });
       }
 
       if (acao === "limparBingos") {

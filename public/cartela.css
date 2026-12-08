@@ -62,6 +62,13 @@ body{font-family:Arial,Helvetica,sans-serif;background:var(--fundo);color:var(--
 @keyframes recusa{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .aviso{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:calc(100% - 32px);background:#2b2033;color:#fff;font-weight:700;font-size:14px;border-radius:14px;padding:12px 18px;box-shadow:0 8px 24px rgba(0,0,0,.3);text-align:center}
 
+/* Resposta do sorteador e fase atual */
+.fase-atual{margin:0 0 8px;text-align:center;font-size:12px;font-weight:900;letter-spacing:.12em;text-transform:uppercase;color:var(--roxo)}
+.decisao{position:fixed;left:12px;right:12px;top:12px;z-index:70;max-width:536px;margin:auto;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;font-weight:800;font-size:17px;line-height:1.35;text-align:center;box-shadow:0 12px 36px rgba(0,0,0,.35);background:#2b2033;color:#fff}
+.decisao.aceito{background:#1c6b34}
+.decisao.recusado{background:#b03a32}
+.decisao .btn{background:rgba(255,255,255,.2);color:#fff;padding:10px}
+
 /* Botão BINGO e confirmação */
 .btn-bingo{width:100%;margin-top:14px;background:linear-gradient(160deg,#e8453f,var(--coral));color:#fff;font-size:24px;padding:18px;letter-spacing:.06em;box-shadow:0 10px 24px rgba(238,107,105,.4)}
 .btn-bingo:disabled{background:#cfc6d6;box-shadow:none;opacity:1;color:#fff}

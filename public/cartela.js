@@ -15,6 +15,9 @@ let cartela = [];
 let sorteados = [];
 let timer = null;
 let partida = "0";
+let fase = "linha"; // "linha" ou "completa": o que vale como BINGO agora (o sorteador controla)
+let ultimaDecisao = null; // id da última resposta do sorteador já tratada
+let wakeLock = null;
 let rodada; // identifica o sorteio atual; muda quando o organizador reseta
 let sorteadosSet = new Set();
 let marcadas = new Set(); // posições (0-24) marcadas pelo jogador (FIXAS: depois de marcar, não desmarca)
@@ -75,6 +78,7 @@ function iniciarJogo(n, c, p, marcasSalvas, rodadaSalva) {
   desenharGrade();
   atualizarBotaoBingo();
   atualizar();
+  manterTelaLigada();
   clearInterval(timer);
   timer = setInterval(() => { if (!document.hidden) atualizar(); }, INTERVALO);
 }
@@ -144,11 +148,38 @@ async function tentarMarcar(pos, casa) {
   if (navigator.vibrate) navigator.vibrate(30);
 }
 
+const LINHAS = (() => {
+  const l = [];
+  for (let i = 0; i < 5; i++) {
+    l.push([0, 1, 2, 3, 4].map(c => i * 5 + c)); // horizontal
+    l.push([0, 1, 2, 3, 4].map(r => r * 5 + i)); // vertical
+  }
+  l.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]); // diagonais
+  return l;
+})();
+
+// A casa livre (-1) conta como marcada.
+function feitaNaPos(pos) {
+  return cartela[pos] === -1 || marcadas.has(pos);
+}
+
+function bingoValido() {
+  if (!cartela.length) return false;
+  if (fase === "completa") return cartela.every((_, pos) => feitaNaPos(pos));
+  return LINHAS.some(l => l.every(feitaNaPos));
+}
+
 function atualizarBotaoBingo() {
-  // 4 pessoas + a casa livre é o mínimo para uma linha. Evita toques sem querer logo no começo.
-  const pronto = marcadas.size >= 4 && !timerBingo;
-  $("btnBingo").disabled = !pronto;
-  $("dicaBingo").hidden = marcadas.size >= 4;
+  // Só libera quando as marcações realmente formam o que vale agora:
+  // linha (horizontal, vertical ou diagonal) e, depois, a cartela completa.
+  const valido = bingoValido();
+  $("btnBingo").disabled = !valido || !!timerBingo;
+  $("btnBingo").textContent = fase === "completa" ? "🎉 BINGO! (cartela completa)" : "🎉 BINGO! (linha)";
+  $("faseAtual").textContent = fase === "completa" ? "Valendo agora: cartela completa" : "Valendo agora: linha";
+  $("dicaBingo").hidden = valido;
+  $("dicaBingo").textContent = fase === "completa"
+    ? "Agora vale a CARTELA COMPLETA. O botão libera quando todas as pessoas estiverem marcadas."
+    : "Vale LINHA: 5 em linha na horizontal, vertical ou diagonal (a casa livre conta). O botão libera quando você fechar uma.";
 }
 
 function atualizar() {
@@ -165,13 +196,64 @@ function atualizar() {
         mostrarBoasVindas("Uma nova partida começou! Gere a sua nova cartela.");
         return;
       }
-      aplicar(d.sorteados || [], d.rodada);
+      aplicar(d.sorteados || [], d.rodada, d.fase, d.decisoes);
     })
     .catch(() => {}); // sem sinal: tenta de novo no próximo ciclo
 }
 
 // Só mostra o que foi sorteado; quem marca a cartela é o jogador.
-function aplicar(lista, rodadaServidor) {
+// Resposta do sorteador a um pedido de BINGO (aceito/recusado), enviada para todos.
+function mostrarDecisao(texto, tipo) {
+  const box = $("decisao");
+  $("decisaoTexto").textContent = texto;
+  box.className = "decisao " + (tipo || "");
+  box.hidden = false;
+  if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+}
+
+function tratarDecisoes(decisoes) {
+  if (!Array.isArray(decisoes)) return;
+  const maior = decisoes.reduce((m, d) => Math.max(m, d.id), 0);
+  if (ultimaDecisao === null) { // primeira leitura: não repete o que aconteceu antes de entrar
+    ultimaDecisao = maior;
+    return;
+  }
+  decisoes.filter(d => d.id > ultimaDecisao).forEach(d => {
+    const minha = d.n === numero;
+    const nome = d.fase === "linha" ? "linha" : "cartela completa";
+    if (minha) {
+      clearTimeout(timerBingo);
+      timerBingo = null;
+      $("statusBingo").hidden = true;
+      if (d.tipo === "aceito") {
+        mostrarDecisao(d.fase === "linha"
+          ? "🎉 Seu BINGO de linha foi ACEITO! Agora vale a cartela completa."
+          : "🏆 Seu BINGO de cartela completa foi ACEITO! Parabéns!", "aceito");
+      } else {
+        mostrarDecisao("Seu BINGO de " + nome + " não foi aceito. Continue jogando!", "recusado");
+      }
+    } else if (d.tipo === "aceito") {
+      mostrarDecisao(d.fase === "linha"
+        ? `A cartela #${fmt(d.n)} fez BINGO de linha! Agora vale a cartela completa.`
+        : `A cartela #${fmt(d.n)} completou a cartela! Fim do jogo.`);
+    }
+  });
+  ultimaDecisao = Math.max(ultimaDecisao, maior);
+  atualizarBotaoBingo();
+}
+
+async function manterTelaLigada() {
+  try {
+    if (navigator.wakeLock && !document.hidden) wakeLock = await navigator.wakeLock.request("screen");
+  } catch (e) {}
+}
+
+function aplicar(lista, rodadaServidor, faseServidor, decisoes) {
+  if (faseServidor && faseServidor !== fase) {
+    fase = faseServidor;
+    atualizarBotaoBingo();
+  }
+  tratarDecisoes(decisoes);
   if (rodadaServidor !== undefined && rodadaServidor !== rodada) {
     // O sorteio foi reiniciado (sem trocar de partida): as marcações antigas não valem mais.
     if (rodada !== undefined && marcadas.size) {
@@ -285,7 +367,8 @@ $("formRecuperar").addEventListener("submit", e => {
   const n = parseInt($("inputRecuperar").value, 10);
   if (n > 0) recuperar(n);
 });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && numero) atualizar(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && numero) { atualizar(); manterTelaLigada(); } });
+$("btnDecisaoOk").addEventListener("click", () => ($("decisao").hidden = true));
 
 const salvo = lido();
 if (salvo && salvo.n) recuperar(salvo.n, salvo.p, salvo.m, salvo.r);
